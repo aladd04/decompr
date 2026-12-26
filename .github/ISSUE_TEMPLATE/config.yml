@@ -1,5 +1,1 @@
 blank_issues_enabled: false
-contact_links:
-  - name: Report a security vulnerability privately
-    url: https://github.com/aladd04/decompr/blob/main/SECURITY.md
-    about: Check the private reporting options before sharing any details.
