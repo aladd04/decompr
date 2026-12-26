@@ -1,0 +1,46 @@
+<div id="pr-browser" aria-label="Pull request browser">
+  <div class="workspace">
+    <aside aria-label="Changed files">
+      <div id="pr-files" class="filepane" role="region" aria-label="File tree">
+        <div class="query">
+          <label>
+            <span data-i="search"></span>
+            <input type="search" placeholder="Find files…" aria-label="Find file or folder" />
+            <kbd>/</kbd>
+          </label>
+        </div>
+        <div class="treehead"></div>
+        <div class="tree"></div>
+        <button
+          type="button"
+          class="divider"
+          data-edge="files"
+          role="separator"
+          aria-label="Resize file tree"
+          aria-controls="pr-files"
+          aria-orientation="vertical"
+          aria-valuenow="200"
+        ></button>
+      </div>
+    </aside>
+    <section class="detail" aria-label="Selected pull request"></section>
+  </div>
+  <footer>
+    <span class="branch-name"></span>
+    <span><span data-i="lock"></span>Read-only preview</span>
+    <button data-a="resetwidths" hidden>Reset size</button>
+    <button data-a="help"><span data-i="keys"></span>Shortcuts</button>
+  </footer>
+  <div class="sr" role="status" aria-live="polite"></div>
+  <dialog class="help">
+    <h2>Keyboard shortcuts</h2>
+    <p>Focus a pull request, the file tree or the diff to use these keys.</p>
+    <p>J / K　Next / previous pull request</p>
+    <p>N / P　Next / previous matching file</p>
+    <p>/　Find files</p>
+    <p>F　Expand or restore the diff</p>
+    <p>Drag the divider or use arrow keys to resize. Double-click to reset.</p>
+    <form method="dialog"><button class="mainbtn">Close</button></form>
+  </dialog>
+  <div class="notice" role="alert"></div>
+</div>

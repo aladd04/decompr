@@ -1,0 +1,23 @@
+name: Feature request
+description: Describe a change that would make a review easier.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use made-up data. Leave out tokens, real PRs, review folders and transcripts.
+        [Report security problems privately](https://github.com/aladd04/decompr/blob/main/SECURITY.md).
+        For a new agent host, [propose an integration](https://github.com/aladd04/decompr/issues/new?template=integration.yml).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Where do you get stuck?
+      description: Give a short example of a review and how you handle it today.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would you like to do?
+      description: Describe the change and how you’d know it helped.
+    validations:
+      required: true

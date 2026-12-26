@@ -1,0 +1,24 @@
+# Only ship the extension and its documentation. VSCE adds the manifest and generated README.
+**/*
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!CHANGELOG.md
+!CONTRIBUTING.md
+!CODE_OF_CONDUCT.md
+!SECURITY.md
+!docs/guide.md
+!docs/internals.md
+!docs/requirements.md
+!media/guide.css
+!media/guide.js
+!media/guide.svg
+!media/decompr.png
+!media/decompr.svg
+!media/decompr-codex-resume.cjs
+!media/browser.css
+!media/browser.js
+!media/browser.html
+!out/src/*.js
+!media/browserCommon.js
+!media/navigator.js
+!media/navigator.html

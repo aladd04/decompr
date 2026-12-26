@@ -1,0 +1,798 @@
+{
+  "name": "decompr",
+  "displayName": "DecomPR",
+  "description": "Review GitHub and Azure DevOps pull requests or local Git changes in VS Code. Save drafts and optionally ask a coding agent for a guide.",
+  "icon": "media/decompr.png",
+  "publisher": "aladd04",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aladd04/decompr.git"
+  },
+  "homepage": "https://github.com/aladd04/decompr",
+  "bugs": {
+    "url": "https://github.com/aladd04/decompr/issues"
+  },
+  "engines": {
+    "vscode": "^1.145.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "DecomPR reads local review state, invokes Git and can launch a coding agent."
+    }
+  },
+  "categories": [
+    "SCM Providers"
+  ],
+  "keywords": [
+    "code review",
+    "pull request",
+    "git",
+    "github",
+    "azure devops",
+    "diff",
+    "worktree",
+    "herdr"
+  ],
+  "main": "./out/src/extension.js",
+  "activationEvents": [
+    "workspaceContains:.decompr/current"
+  ],
+  "scripts": {
+    "build": "tsc -p .",
+    "watch": "tsc -w -p .",
+    "test": "tsc -p . && node --test out/test/pure.test.js out/test/agents.test.js",
+    "package": "tsc -p . && node scripts/vscode-readme.js out/README.md && vsce package --no-dependencies --githubBranch main --readme-path out/README.md --out out/",
+    "vsix:install": "npm run package && bash scripts/install.sh",
+    "vsix:try": "npm run package && bash test/host/install.sh try",
+    "test:install": "npm run package && bash test/host/install.sh test",
+    "test:host": "bash test/host/run.sh"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "11.0.13"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.145.0",
+    "@vscode/vsce": "4.1.1",
+    "typescript": "^7.1.2"
+  },
+  "contributes": {
+    "configuration": {
+      "title": "DecomPR",
+      "properties": {
+        "decompr.integration": {
+          "type": "string",
+          "enum": [
+            "herdr"
+          ],
+          "included": false,
+          "default": "herdr",
+          "description": "Integration for new agents. Saved reviews keep their original integration.",
+          "scope": "machine"
+        },
+        "decompr.defaultAgent": {
+          "type": "string",
+          "default": "",
+          "description": "Agent name for new sessions, such as Claude Code or Codex. Leave empty to choose each time.",
+          "scope": "machine"
+        },
+        "decompr.hcPath": {
+          "type": "string",
+          "default": "hc",
+          "description": "Path to the herdr-core CLI.",
+          "scope": "machine"
+        },
+        "decompr.herdrAppPath": {
+          "type": "string",
+          "default": "herdr-app",
+          "description": "Path to the herdr-app CLI. Used to show the agent and name its space and tab.",
+          "scope": "machine"
+        },
+        "decompr.herdrSpace": {
+          "type": "string",
+          "default": "decompr",
+          "description": "The herdr-app space that agents started here are put in. Their tab is named after the repo and PR number. Leave empty to put each agent in the space that already holds its repo, unnamed.",
+          "scope": "application"
+        },
+        "decompr.worktreeDir": {
+          "type": "string",
+          "default": "~/.decompr/worktrees",
+          "description": "Where PR worktrees are created.",
+          "scope": "machine"
+        },
+        "decompr.agents": {
+          "type": "object",
+          "default": {
+            "Claude Code": [
+              "claude"
+            ],
+            "Codex": [
+              "codex",
+              "--no-daemon"
+            ]
+          },
+          "description": "Agent CLIs that can be started for a review: display name to command line. The prompt is appended as the last argument, so do not end the command with an option that takes a list.",
+          "scope": "machine"
+        },
+        "decompr.requireAgentStatus": {
+          "type": "boolean",
+          "default": true,
+          "description": "Only type into an agent once it has reported a state to herdr-core. Protects startup dialogs, such as Claude Code asking whether to trust a folder, from being answered by accident. Turn off for agent CLIs that never report a state.",
+          "scope": "application"
+        },
+        "decompr.reviewMethod": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string"
+          },
+          "scope": "application",
+          "markdownDescription": "How you want each repo reviewed: repo name to text, with `*` for every other repo. The text names a skill or describes the steps, for example `{ \"widgets\": \"Use the widgets-review skill.\" }`. It is filled in for you when you ask for a guide, and when you ask for sections to be reviewed in depth; you can change it there before it is sent. The agent follows it for what to read and what counts as a finding, and still reports into the review."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "decompr.start",
+        "title": "Start Review",
+        "category": "DecomPR",
+        "icon": "$(git-pull-request)"
+      },
+      {
+        "command": "decompr.quickStart",
+        "title": "Quick Pick Review…",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.setupCodexResume",
+        "title": "Set Up Codex Resume…",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.startAgent",
+        "title": "Start Agent",
+        "category": "DecomPR",
+        "icon": "$(hubot)"
+      },
+      {
+        "command": "decompr.connectAgent",
+        "title": "Connect to Running Agent",
+        "category": "DecomPR",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "decompr.askAgent",
+        "title": "Ask Agent (whole review)",
+        "category": "DecomPR",
+        "icon": "$(comment)"
+      },
+      {
+        "command": "decompr.refresh",
+        "title": "Refresh",
+        "category": "DecomPR",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "decompr.openAllChanges",
+        "title": "Open All Changes",
+        "category": "DecomPR",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "decompr.copyDrafts",
+        "title": "Copy My Comments as Markdown",
+        "category": "DecomPR",
+        "icon": "$(clippy)"
+      },
+      {
+        "command": "decompr.openSection",
+        "title": "Open Section as One Diff",
+        "category": "DecomPR",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "decompr.back",
+        "title": "Go Back in Review",
+        "category": "DecomPR",
+        "icon": "$(arrow-left)",
+        "enablement": "decompr.canBack"
+      },
+      {
+        "command": "decompr.forward",
+        "title": "Go Forward in Review",
+        "category": "DecomPR",
+        "icon": "$(arrow-right)",
+        "enablement": "decompr.canForward"
+      },
+      {
+        "command": "decompr.openOverview",
+        "title": "Open Overview",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.openOverviewText",
+        "title": "Open Overview to Comment",
+        "category": "DecomPR",
+        "icon": "$(comment)"
+      },
+      {
+        "command": "decompr.agentMenu",
+        "title": "Agent…",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.setToken",
+        "title": "Set Access Token (PAT)",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.openFile",
+        "title": "Open Diff",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.thread.send",
+        "title": "Send to Agent"
+      },
+      {
+        "command": "decompr.thread.draft",
+        "title": "Save local draft"
+      },
+      {
+        "command": "decompr.thread.replyForge",
+        "title": "Reply on PR"
+      },
+      {
+        "command": "decompr.comment.promote",
+        "title": "Post to PR…",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "decompr.comment.send",
+        "title": "Send to Agent",
+        "icon": "$(send)"
+      },
+      {
+        "command": "decompr.comment.edit",
+        "title": "Edit",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "decompr.comment.delete",
+        "title": "Delete",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "decompr.comment.save",
+        "title": "Save"
+      },
+      {
+        "command": "decompr.comment.cancel",
+        "title": "Cancel"
+      },
+      {
+        "command": "decompr.end",
+        "title": "End Review…",
+        "category": "DecomPR",
+        "icon": "$(close)"
+      },
+      {
+        "command": "decompr.resume",
+        "title": "Resume Review",
+        "category": "DecomPR",
+        "icon": "$(debug-continue)"
+      },
+      {
+        "command": "decompr.archive",
+        "title": "Archive Review",
+        "category": "DecomPR",
+        "icon": "$(archive)"
+      },
+      {
+        "command": "decompr.delete",
+        "title": "Delete Archived Review",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.detachAgent",
+        "title": "Detach Agent",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.removeWorktrees",
+        "title": "Remove PR Worktrees…",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.showAgent",
+        "title": "Show Agent in herdr",
+        "category": "DecomPR",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "decompr.recoverAgent",
+        "title": "Recover Agent…",
+        "icon": "$(refresh)",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.replaceAgent",
+        "title": "Replace Agent…",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.switchBranch",
+        "title": "Switch to the Review's Branch",
+        "category": "DecomPR",
+        "icon": "$(git-branch)"
+      },
+      {
+        "command": "decompr.guide",
+        "title": "Guided Review",
+        "category": "DecomPR",
+        "icon": "$(map)"
+      },
+      {
+        "command": "decompr.reviewSections",
+        "title": "Review Sections in Depth…",
+        "category": "DecomPR",
+        "icon": "$(telescope)"
+      },
+      {
+        "command": "decompr.tour.next",
+        "title": "Tour: Next Step",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.tour.prev",
+        "title": "Tour: Previous Step",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.tour.end",
+        "title": "Tour: Leave Tour",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.tour.go",
+        "title": "Go to Tour Step",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.openAt",
+        "title": "Open",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.openThread",
+        "title": "Open Thread",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.openSinceViewed",
+        "title": "Open Changes Since Viewed",
+        "category": "DecomPR"
+      },
+      {
+        "command": "decompr.comment.dismiss",
+        "title": "Dismiss",
+        "icon": "$(circle-slash)"
+      },
+      {
+        "command": "decompr.comment.fix",
+        "title": "Ask agent to edit",
+        "icon": "$(wrench)"
+      },
+      {
+        "command": "decompr.openThreads",
+        "title": "Show Review Threads",
+        "category": "DecomPR",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "decompr.openGuide",
+        "title": "Show Review Guide",
+        "category": "DecomPR",
+        "icon": "$(map)"
+      },
+      {
+        "command": "decompr.browse",
+        "title": "Browse Other PRs",
+        "category": "DecomPR",
+        "icon": "$(git-pull-request)"
+      }
+    ],
+    "views": {
+      "decompr-browser": [
+        {
+          "id": "decompr.navigator",
+          "name": "Pull Requests",
+          "type": "webview",
+          "when": "!decompr.reviewing"
+        },
+        {
+          "id": "decompr.files",
+          "name": "DecomPR",
+          "when": "decompr.reviewing"
+        }
+      ],
+      "decompr-guide": [
+        {
+          "id": "decompr.guidePanel",
+          "name": "Guide & Threads",
+          "type": "webview",
+          "when": "decompr.reviewing"
+        },
+        {
+          "id": "decompr.filePanel",
+          "name": "This File",
+          "type": "webview",
+          "when": "decompr.reviewing && !decompr.threads"
+        }
+      ]
+    },
+    "menus": {
+      "scm/title": [
+        {
+          "command": "decompr.start",
+          "when": "scmProvider == git",
+          "group": "navigation@1"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "decompr.openThreads",
+          "when": "view == decompr.files && decompr.active",
+          "group": "navigation@0"
+        },
+        {
+          "command": "decompr.back",
+          "when": "view == decompr.filePanel",
+          "group": "navigation@0"
+        },
+        {
+          "command": "decompr.forward",
+          "when": "view == decompr.filePanel",
+          "group": "navigation@1"
+        },
+        {
+          "command": "decompr.startAgent",
+          "when": "view == decompr.files && decompr.active && !decompr.agent",
+          "group": "navigation@1"
+        },
+        {
+          "command": "decompr.connectAgent",
+          "when": "view == decompr.files && decompr.active && !decompr.agent && decompr.canConnect",
+          "group": "navigation@2"
+        },
+        {
+          "command": "decompr.askAgent",
+          "when": "view == decompr.files && decompr.active",
+          "group": "navigation@3"
+        },
+        {
+          "command": "decompr.openAllChanges",
+          "when": "view == decompr.files && decompr.active",
+          "group": "navigation@4"
+        },
+        {
+          "command": "decompr.refresh",
+          "when": "view == decompr.files && decompr.active",
+          "group": "navigation@5"
+        },
+        {
+          "command": "decompr.end",
+          "when": "view == decompr.files && decompr.active",
+          "group": "navigation@9"
+        },
+        {
+          "command": "decompr.removeWorktrees",
+          "when": "view == decompr.files",
+          "group": "cleanup@1"
+        },
+        {
+          "command": "decompr.recoverAgent",
+          "when": "view == decompr.files && decompr.active && decompr.recover",
+          "group": "navigation@4"
+        },
+        {
+          "command": "decompr.showAgent",
+          "when": "view == decompr.files && decompr.active && decompr.canShow",
+          "group": "navigation@1"
+        },
+        {
+          "command": "decompr.guide",
+          "when": "view == decompr.files && decompr.active && decompr.agent",
+          "group": "navigation@2"
+        },
+        {
+          "command": "decompr.reviewSections",
+          "when": "view == decompr.files && decompr.active && decompr.agent",
+          "group": "1_share@0"
+        },
+        {
+          "command": "decompr.copyDrafts",
+          "when": "view == decompr.files && decompr.active",
+          "group": "1_share@1"
+        },
+        {
+          "command": "decompr.browse",
+          "when": "view == decompr.files",
+          "group": "navigation@0"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "decompr.browse",
+          "when": "decompr.reviewing"
+        },
+        {
+          "command": "decompr.openFile",
+          "when": "false"
+        },
+        {
+          "command": "decompr.thread.send",
+          "when": "false"
+        },
+        {
+          "command": "decompr.thread.draft",
+          "when": "false"
+        },
+        {
+          "command": "decompr.thread.replyForge",
+          "when": "false"
+        },
+        {
+          "command": "decompr.comment.promote",
+          "when": "false"
+        },
+        {
+          "command": "decompr.comment.send",
+          "when": "false"
+        },
+        {
+          "command": "decompr.comment.edit",
+          "when": "false"
+        },
+        {
+          "command": "decompr.comment.delete",
+          "when": "false"
+        },
+        {
+          "command": "decompr.comment.save",
+          "when": "false"
+        },
+        {
+          "command": "decompr.comment.cancel",
+          "when": "false"
+        },
+        {
+          "command": "decompr.end",
+          "when": "decompr.active"
+        },
+        {
+          "command": "decompr.detachAgent",
+          "when": "decompr.active"
+        },
+        {
+          "command": "decompr.resume",
+          "when": "decompr.saved == closed"
+        },
+        {
+          "command": "decompr.archive",
+          "when": "(decompr.active || decompr.saved) && !decompr.archived"
+        },
+        {
+          "command": "decompr.delete",
+          "when": "decompr.archived"
+        },
+        {
+          "command": "decompr.recoverAgent",
+          "when": "decompr.active && decompr.recover"
+        },
+        {
+          "command": "decompr.showAgent",
+          "when": "decompr.active && decompr.canShow"
+        },
+        {
+          "command": "decompr.startAgent",
+          "when": "decompr.active && !decompr.agent"
+        },
+        {
+          "command": "decompr.connectAgent",
+          "when": "decompr.active && !decompr.agent && decompr.canConnect"
+        },
+        {
+          "command": "decompr.replaceAgent",
+          "when": "decompr.active && decompr.agent"
+        },
+        {
+          "command": "decompr.switchBranch",
+          "when": "decompr.saved =~ /therBranch$/"
+        },
+        {
+          "command": "decompr.tour.go",
+          "when": "false"
+        },
+        {
+          "command": "decompr.openAt",
+          "when": "false"
+        },
+        {
+          "command": "decompr.openThread",
+          "when": "false"
+        },
+        {
+          "command": "decompr.openSinceViewed",
+          "when": "false"
+        },
+        {
+          "command": "decompr.comment.dismiss",
+          "when": "false"
+        },
+        {
+          "command": "decompr.comment.fix",
+          "when": "false"
+        },
+        {
+          "command": "decompr.guide",
+          "when": "decompr.active"
+        },
+        {
+          "command": "decompr.reviewSections",
+          "when": "decompr.active"
+        },
+        {
+          "command": "decompr.tour.next",
+          "when": "decompr.active"
+        },
+        {
+          "command": "decompr.tour.prev",
+          "when": "decompr.active"
+        },
+        {
+          "command": "decompr.openThreads",
+          "when": "decompr.active"
+        },
+        {
+          "command": "decompr.openGuide",
+          "when": "decompr.active"
+        },
+        {
+          "command": "decompr.openSection",
+          "when": "false"
+        },
+        {
+          "command": "decompr.tour.end",
+          "when": "decompr.tour"
+        },
+        {
+          "command": "decompr.openOverviewText",
+          "when": "decompr.active"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "decompr.thread.send",
+          "group": "inline@1",
+          "when": "commentController == decompr"
+        },
+        {
+          "command": "decompr.thread.draft",
+          "group": "inline@2",
+          "when": "commentController == decompr && commentThread != forge"
+        },
+        {
+          "command": "decompr.thread.replyForge",
+          "group": "inline@2",
+          "when": "commentController == decompr && commentThread == forge"
+        }
+      ],
+      "comments/comment/title": [
+        {
+          "command": "decompr.comment.send",
+          "group": "inline@0",
+          "when": "commentController == decompr && comment =~ /unsent/"
+        },
+        {
+          "command": "decompr.comment.promote",
+          "group": "inline@1",
+          "when": "commentController == decompr && comment =~ /promotable/"
+        },
+        {
+          "command": "decompr.comment.edit",
+          "group": "inline@2",
+          "when": "commentController == decompr && comment =~ /local/"
+        },
+        {
+          "command": "decompr.comment.delete",
+          "group": "inline@3",
+          "when": "commentController == decompr && comment =~ /mine/"
+        },
+        {
+          "command": "decompr.comment.dismiss",
+          "group": "inline@3",
+          "when": "commentController == decompr && comment =~ /agent/"
+        },
+        {
+          "command": "decompr.comment.fix",
+          "group": "inline@1",
+          "when": "commentController == decompr && comment =~ /local/ && !decompr.pr"
+        },
+        {
+          "command": "decompr.comment.fix",
+          "group": "agent@1",
+          "when": "commentController == decompr && comment =~ /local/ && decompr.pr"
+        }
+      ],
+      "comments/comment/context": [
+        {
+          "command": "decompr.comment.save",
+          "group": "inline@1",
+          "when": "commentController == decompr"
+        },
+        {
+          "command": "decompr.comment.cancel",
+          "group": "inline@2",
+          "when": "commentController == decompr"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "decompr.openSinceViewed",
+          "when": "view == decompr.files && viewItem == fileChanged",
+          "group": "navigation@1"
+        },
+        {
+          "command": "decompr.openSection",
+          "when": "view == decompr.files && viewItem == section",
+          "group": "inline"
+        },
+        {
+          "command": "decompr.openOverviewText",
+          "when": "view == decompr.files && viewItem == overview",
+          "group": "inline"
+        },
+        {
+          "command": "decompr.reviewSections",
+          "when": "view == decompr.files && viewItem == section",
+          "group": "1_review@1"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "decompr.tour.next",
+        "key": "ctrl+alt+]",
+        "when": "decompr.tour"
+      },
+      {
+        "command": "decompr.tour.prev",
+        "key": "ctrl+alt+[",
+        "when": "decompr.tour"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "decompr-browser",
+          "title": "DecomPR",
+          "icon": "media/decompr.svg"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "decompr-guide",
+          "title": "Review Guide",
+          "icon": "media/guide.svg"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+out/
+*.vsix
+*.tsbuildinfo
+
+# Review data the extension writes into a checkout: drafts, PR text, agent findings
+.decompr/
+
+# Secrets and per-machine settings
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+.vscode/settings.json
+
+# Agent notes kept outside the repo's history
+.research/
+.rfcs/
+.plans/
+
+# VS Code test downloads, logs, OS files
+.vscode-test/
+*.log
+.DS_Store

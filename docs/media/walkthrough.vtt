@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.000
+Alex waited longer than Jo. Who gets the returned book?
+
+00:00:03.000 --> 00:00:04.500
+Filter the 27 changed files before starting the review.
+
+00:00:04.500 --> 00:00:07.500
+Preview the hold service, then start the review in VS Code.
+
+00:00:07.500 --> 00:00:10.000
+Review by hand or ask your own agent for a guide.
+
+00:00:10.000 --> 00:00:12.000
+Choose a CLI. Herdr runs it for this review.
+
+00:00:12.000 --> 00:00:15.500
+Use REVIEW.md. Follow what happens when a book is returned.
+
+00:00:15.500 --> 00:00:18.500
+[Illustrative agent guide] The guide groups the files by the behavior they change.
+
+00:00:18.500 --> 00:00:21.000
+A reader returns a book. Start at the request handler.
+
+00:00:21.000 --> 00:00:24.000
+The loan closes and the service calls promoteNext.
+
+00:00:24.000 --> 00:00:29.000
+The queue promises oldest first. DESC picks the newest hold.
+
+00:00:29.000 --> 00:00:31.500
+Jo gets the pickup email. Alex is still waiting.
+
+00:00:31.500 --> 00:00:34.000
+If two people are waiting, who gets the book first?
+
+00:00:34.000 --> 00:00:37.500
+[Illustrative agent reply] The reply explains why Jo gets the book first.
+
+00:00:37.500 --> 00:00:40.000
+Search for Alex to find the reply again.
+
+00:00:40.000 --> 00:00:43.000
+Open the conversation beside the original line.
+
+00:00:43.000 --> 00:00:46.000
+Request a test for two readers. Save the comment as a local draft.
+
+00:00:46.000 --> 00:00:48.000
+Post to PR… opens a preview.
+
+00:00:48.000 --> 00:00:52.000
+Check the destination and text. Cancel to keep the draft local.
+
+00:00:52.000 --> 00:00:54.500
+Pause the review and reopen it from Saved & paused.
+
+00:00:54.500 --> 00:00:57.500
+Your draft and Viewed mark are still there.

@@ -1,0 +1,39 @@
+name: Bug report
+description: Show us how to reproduce a problem with DecomPR.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use made-up data. Leave out tokens, real PRs, review folders and transcripts.
+        [Report security problems privately](https://github.com/aladd04/decompr/blob/main/SECURITY.md).
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include your OS, VS Code and DecomPR versions. If relevant, include the provider, Herdr and agent CLI versions.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start with the smallest example that shows the problem.
+      placeholder: |
+        1. Edit a tracked file in a local repository.
+        2. Start a working tree review against HEAD.
+        3. Save a draft and pause the review.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Remove private names and paths from any error messages or screenshots.
+    validations:
+      required: true

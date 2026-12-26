@@ -1,0 +1,27 @@
+name: Integration proposal
+description: Suggest another way to work with a coding agent in DecomPR.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use made-up data. Leave out tokens, real PRs, review folders and transcripts.
+        [Report security problems privately](https://github.com/aladd04/decompr/blob/main/SECURITY.md).
+  - type: input
+    id: host
+    attributes:
+      label: Which host or tool would you like to use?
+      description: Include the platform, version and a public documentation link if available.
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: How would you use it in a review?
+      description: Walk through starting a review and asking a follow-up question. What’s missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: sessions
+    attributes:
+      label: How would permissions and recovery work?
+      description: If you know, describe approval prompts, reconnecting to a session and keeping the user’s skills, model and effort settings.

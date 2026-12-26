@@ -1,0 +1,40 @@
+<div id="pr-browser" class="navigator">
+  <header class="navhead">
+    <strong class="repo"></strong>
+    <button class="ico" data-a="refresh" aria-label="Refresh" title="Refresh"><span data-i="refresh"></span></button>
+  </header>
+  <button class="backReview" data-a="return" hidden></button>
+  <div class="prpane">
+    <div class="query">
+      <label>
+        <span data-i="search"></span>
+        <input type="search" placeholder="Search PRs…" aria-label="Search pull requests" />
+      </label>
+    </div>
+    <div class="filters" aria-label="Pull request filters"></div>
+    <div class="prlist"></div>
+  </div>
+  <div class="localList" hidden>
+    <button class="backReview" data-a="pulls">← Pull requests</button>
+    <div class="query">
+      <label>
+        <span data-i="search"></span>
+        <input class="localSearch" type="search" placeholder="Search local reviews…" aria-label="Search local reviews" />
+      </label>
+    </div>
+    <div class="localFilters"></div>
+    <div class="reviewlist"></div>
+  </div>
+  <div class="notice" role="alert"></div>
+  <nav class="actions" aria-label="Review options">
+    <button data-a="saved"><span data-i="history"></span>Saved &amp; paused</button>
+    <button data-a="archived"><span data-i="folder"></span>Archived</button>
+    <details>
+      <summary>Other comparisons</summary>
+      <button data-a="commits">Two commits, tags or refs…</button>
+      <button data-a="working">Working tree vs. HEAD or remote…</button>
+      <button data-a="branches">Compare branches…</button>
+    </details>
+    <button data-a="quick"><span data-i="keys"></span>Quick Pick…</button>
+  </nav>
+</div>
