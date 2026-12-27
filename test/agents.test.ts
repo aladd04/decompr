@@ -287,12 +287,20 @@ const thread = '01912345-6789-7abc-8123-000000000001';
 function hook(codex: CodexResume, token: string, terminal: string, id = thread, source = 'startup') {
   const { hooks } = JSON.parse(fs.readFileSync(codex.file, 'utf8'));
   const command = hooks.SessionStart.at(-1).hooks[0].command;
-  const output = execFileSync('/bin/sh', ['-c', command], {
-    env: { ...process.env, HC_TERMINAL_ID: terminal, DECOMPR_CODEX_BINDING: token },
-    input: JSON.stringify({ hook_event_name: 'SessionStart', source, session_id: id, transcript_path: '/never/copy' }),
-    encoding: 'utf8',
-  });
-  assert.equal(output, '');
+  // Untagged sessions exit without reading stdin. A pipe can race that exit and raise EPIPE.
+  const event = path.join(path.dirname(codex.file), 'session-start.json');
+  fs.writeFileSync(event, JSON.stringify({ hook_event_name: 'SessionStart', source, session_id: id, transcript_path: '/never/copy' }));
+  const input = fs.openSync(event, 'r');
+  try {
+    const output = execFileSync('/bin/sh', ['-c', command], {
+      env: { ...process.env, HC_TERMINAL_ID: terminal, DECOMPR_CODEX_BINDING: token },
+      stdio: [input, 'pipe', 'pipe'],
+      encoding: 'utf8',
+    });
+    assert.equal(output, '');
+  } finally {
+    fs.closeSync(input);
+  }
 }
 
 test('Codex setup preserves unrelated hooks, survives repeated installation and can be removed', posix, (t) => {
