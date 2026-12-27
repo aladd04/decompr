@@ -20,7 +20,7 @@ The screenshots and video use an example PR and prepared agent responses.
 
 Use desktop VS Code 1.145 or newer, Git and a trusted folder. A packaged install needs no Node.js.
 
-- **Marketplace** · In VS Code’s Extensions view, search for `@id:aladd04.decompr` and choose
+- [**Marketplace**](https://marketplace.visualstudio.com/items?itemName=aladd04.decompr) · In VS Code’s Extensions view, search for `@id:aladd04.decompr` and choose
   **Install**. If the listing doesn’t appear, use a VSIX or build from source.
 - **VSIX** · Check [GitHub Releases](https://github.com/aladd04/decompr/releases) for a `.vsix` file.
   In VS Code, choose **Extensions → … → Install from VSIX…**, select the file, then run
